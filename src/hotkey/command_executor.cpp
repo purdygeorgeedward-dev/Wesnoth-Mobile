@@ -713,6 +713,11 @@ void command_executor_default::set_button_state()
 
 		std::shared_ptr<gui::button> button = disp.find_action_button(action.get_id());
 		if (!button) continue;
+#ifdef __ANDROID__
+		if(disp.supports_mobile_hud_action(action.get_id())) {
+			continue;
+		}
+#endif
 		bool enabled = false;
 		int i = 0;
 		for (const std::string& command : action.items()) {

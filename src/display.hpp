@@ -459,6 +459,14 @@ public:
 	void rebuild_all();
 
 	const theme::action* action_pressed();
+
+	/** Owns view-only action buttons supplied by the Android Mobile theme. */
+	bool supports_mobile_hud_action(const std::string& id) const;
+	bool handle_mobile_hud_action(const std::string& id);
+#ifdef __ANDROID__
+	bool mobile_hud_control_at(int x, int y) const;
+#endif
+
 	const theme::menu*   menu_pressed();
 
 	void set_diagnostic(const std::string& msg);
@@ -746,6 +754,12 @@ protected:
 	bool pan_sampling_{false};
 	bool kinetic_active_{false};
 	theme theme_;
+#ifdef __ANDROID__
+	bool mobile_unit_details_visible_{true};
+	bool mobile_minimap_visible_{false};
+	bool mobile_unit_details_hidden() const;
+	bool mobile_minimap_fits() const;
+#endif
 	/**
 	 * The current zoom, in pixels (on screen) per 72 pixels (in the
 	 * graphic assets), i.e., 72 means 100%.

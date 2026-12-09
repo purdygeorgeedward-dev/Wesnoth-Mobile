@@ -213,4 +213,10 @@ private:
 
 	/** Context menu timer */
 	std::size_t long_touch_timer_;
+
+#ifdef __ANDROID__
+	// Pointer gestures initiated on the new HUD controls are not map gestures.
+	bool mobile_hud_pointer_captured_{false};
+	bool mobile_minimap_pointer_captured_{false};
+#endif
 };

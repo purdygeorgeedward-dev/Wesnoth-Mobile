@@ -115,6 +115,56 @@ void controller_base::handle_event(const SDL_Event& event)
 		return;
 	}
 
+#ifdef __ANDROID__
+	// The widget listener still receives its normal events. Only suppress the
+	// map controller's interpretation of gestures that began on this HUD.
+	if(event.type == SDL_EVENT_WINDOW_FOCUS_LOST) {
+		mobile_hud_pointer_captured_ = false;
+		mobile_minimap_pointer_captured_ = false;
+	}
+	if(event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) {
+		auto& disp = get_display();
+		const int x = static_cast<int>(event.button.x);
+		const int y = static_cast<int>(event.button.y);
+		mobile_minimap_pointer_captured_ = disp.get_theme().id() == "Mobile" && disp.minimap_area().contains(x, y);
+		mobile_hud_pointer_captured_ = mobile_minimap_pointer_captured_ || disp.mobile_hud_control_at(x, y);
+		if(mobile_hud_pointer_captured_) {
+			if(long_touch_timer_ != 0) {
+				gui2::remove_timer(long_touch_timer_);
+				long_touch_timer_ = 0;
+			}
+			disp.pan_cancel();
+			if(mobile_minimap_pointer_captured_ && !disp.view_locked()) {
+				const auto target = disp.minimap_location_on(x, y);
+				if(target.valid()) {
+					disp.scroll_to_tile(target, display::WARP, false);
+				}
+			}
+			return;
+		}
+	}
+	if(mobile_hud_pointer_captured_) {
+		if(event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT) {
+			mobile_hud_pointer_captured_ = false;
+			mobile_minimap_pointer_captured_ = false;
+			return;
+		}
+		if(event.type == SDL_EVENT_MOUSE_MOTION || event.type == SDL_EVENT_FINGER_MOTION) {
+			// Continue to consume move-events even outside the minimap, so a
+			// drag that began in the HUD can never move a unit on the board.
+			auto& disp = get_display();
+			if(mobile_minimap_pointer_captured_ && !disp.view_locked()) {
+				const point p = sdl::get_mouse_location();
+				const auto target = disp.minimap_location_on(p.x, p.y);
+				if(target.valid()) {
+					disp.scroll_to_tile(target, display::WARP, false);
+				}
+			}
+			return;
+		}
+	}
+#endif
+
 	events::mouse_handler_base& mh_base = get_mouse_handler_base();
 
 	SDL_Event new_event = {};
@@ -419,6 +469,11 @@ void controller_base::play_slice()
 
 	const theme::action* const a = get_display().action_pressed();
 	if(a != nullptr) {
+#ifdef __ANDROID__
+		if(get_display().handle_mobile_hud_action(a->get_id())) {
+			return;
+		}
+#endif
 		execute_action(a->items());
 		return;
 	}

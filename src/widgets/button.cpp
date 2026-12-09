@@ -317,7 +317,18 @@ void button::draw_contents()
 	if (type_ != TYPE_CHECK && type_ != TYPE_RADIO && type_ != TYPE_IMAGE) {
 #ifdef __ANDROID__
 		// 2026-11-11: the button can be larger than its image (touch size): centre in the button.
-		textx = loc.x + loc.w / 2 - textRect_.w / 2 + offset;
+		if(boost::algorithm::starts_with(button_image_name_, "buttons/mobile/refresh/")) {
+			// Keep translated labels within the fixed touch rectangle. Measure
+			// centering against the available line, not the unclipped string.
+			const int padding = 6;
+			clipArea.x += padding;
+			clipArea.w = std::max(1 + 2 * offset, loc.w - 2 * padding);
+			clipArea.h = std::min(loc.h, std::max(textRect_.h + 2 * offset, 1));
+			const int shown_width = std::min(textRect_.w, clipArea.w - 2 * offset);
+			textx = loc.x + (loc.w - shown_width) / 2 + offset;
+		} else {
+			textx = loc.x + loc.w / 2 - textRect_.w / 2 + offset;
+		}
 #else
 		textx = loc.x + image.w() / 2 - textRect_.w / 2 + offset;
 #endif

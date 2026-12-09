@@ -171,6 +171,7 @@ public:
 		bool is_context() const  { return context_; }
 
 		const std::string& title() const { return title_; }
+		const std::string& alternate_title() const { return alternate_title_; }
 
 		const std::string tooltip(std::size_t index) const;
 
@@ -185,7 +186,7 @@ public:
 		void set_title(const std::string& new_title) { title_ = new_title; }
 	private:
 		bool context_, auto_tooltip_, tooltip_name_prepend_;
-		std::string title_, tooltip_, image_, overlay_,  type_;
+		std::string title_, alternate_title_, tooltip_, image_, overlay_, type_;
 		std::vector<std::string> items_;
 	};
 
@@ -249,6 +250,7 @@ public:
 	theme& operator=(theme&&) noexcept = default;
 
 	bool set_resolution(const rect& screen);
+	const std::string& id() const { return cur_theme; }
 	void modify(const config &cfg);
 
 	const std::vector<panel>& panels() const { return panels_; }

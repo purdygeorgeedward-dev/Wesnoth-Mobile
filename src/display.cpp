@@ -144,6 +144,17 @@ void display::remove_single_overlay(const map_location& loc, const std::string& 
 		[&toDelete](const overlay& ov) { return ov.image == toDelete || ov.halo == toDelete || ov.id == toDelete; });
 }
 
+namespace
+{
+constexpr const char* mobile_minimap_button = "button-mobile-minimap";
+constexpr const char* mobile_details_button = "button-mobile-unit-details";
+
+bool is_mobile_hud_action(const std::string& id)
+{
+	return id == mobile_minimap_button || id == mobile_details_button;
+}
+}
+
 display::display(const display_context* dc,
 		std::weak_ptr<wb::manager> wb,
 		reports& reports_object,
@@ -246,6 +257,12 @@ display::~display()
 void display::set_theme(const std::string& new_theme)
 {
 	theme_ = theme{theme::get_theme_config(new_theme), video::game_canvas()};
+#ifdef __ANDROID__
+	mobile_minimap_visible_ = false;
+	mobile_unit_details_visible_ = true;
+	minimap_renderer_ = nullptr;
+	minimap_location_ = {};
+#endif
 	builder_->set_draw_border(theme_.border().show_border);
 	menu_buttons_.clear();
 	action_buttons_.clear();
@@ -455,8 +472,122 @@ bool display::is_blindfolded() const
 	return blindfold_ctr_ > 0;
 }
 
+bool display::supports_mobile_hud_action([[maybe_unused]] const std::string& id) const
+{
+#ifdef __ANDROID__
+	return theme_.id() == "Mobile" && is_mobile_hud_action(id);
+#else
+	return false;
+#endif
+}
+
+#ifdef __ANDROID__
+bool display::mobile_hud_control_at(int x, int y) const
+{
+	if(theme_.id() != "Mobile" || map_outside_area().contains(x, y)) {
+		return false;
+	}
+	const rect canvas = video::game_canvas();
+	for(const auto& action : theme_.actions()) {
+		if(is_mobile_hud_action(action.get_id()) && action.location(canvas).contains(x, y)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+bool display::mobile_minimap_fits() const
+{
+	const rect canvas = video::game_canvas();
+	const rect& mini = theme_.mini_map_location(canvas);
+	// Never let the optional minimap cover a playable hex or a HUD button.
+	if(mini.empty() || mini.intersect(canvas) != mini || mini.overlaps(theme_.main_map_location(canvas))) {
+		return false;
+	}
+	for(const auto& menu : theme_.menus()) {
+		if(menu.is_button() && mini.overlaps(menu.location(canvas))) {
+			return false;
+		}
+	}
+	for(const auto& action : theme_.actions()) {
+		if(mini.overlaps(action.location(canvas))) {
+			return false;
+		}
+	}
+	return true;
+}
+
+bool display::mobile_unit_details_hidden() const
+{
+	return theme_.id() == "Mobile"
+		&& (!mobile_unit_details_visible_ || (mobile_minimap_visible_ && mobile_minimap_fits()));
+}
+
+#endif
+
+bool display::handle_mobile_hud_action([[maybe_unused]] const std::string& id)
+{
+#ifdef __ANDROID__
+	if(!supports_mobile_hud_action(id)) {
+		return false;
+	}
+
+	const rect old_minimap = minimap_area();
+	if(id == mobile_minimap_button) {
+		if(!mobile_minimap_visible_ && !mobile_minimap_fits()) {
+			return true;
+		}
+		mobile_minimap_visible_ = !mobile_minimap_visible_;
+	} else if(mobile_minimap_visible_) {
+		// Selecting Details while the map occupies the slot switches directly
+		// to Details, instead of concealing both views.
+		mobile_minimap_visible_ = false;
+		mobile_unit_details_visible_ = true;
+	} else {
+		mobile_unit_details_visible_ = !mobile_unit_details_visible_;
+	}
+
+	pan_cancel();
+	minimap_location_ = {};
+	minimap_renderer_ = nullptr;
+	if(!old_minimap.empty()) {
+		draw_manager::invalidate_region(old_minimap);
+	}
+	// Remove stale unit details and tooltips. The normal game layout will
+	// repopulate reports when the details are visible again.
+	for(const auto& [name, area] : reportLocations_) {
+		if(name.compare(0, 5, "unit_") == 0) {
+			draw_manager::invalidate_region(area);
+			tooltips::clear_tooltips(area);
+		}
+	}
+	for(auto it = reports_.begin(); it != reports_.end();) {
+		if(it->first.compare(0, 5, "unit_") == 0) {
+			it = reports_.erase(it);
+		} else {
+			++it;
+		}
+	}
+	invalidate_game_status();
+	recalculate_minimap();
+	layout_buttons();
+	return true;
+#else
+	return false;
+#endif
+}
+
 const rect& display::minimap_area() const
 {
+	if(theme_.id() == "Mobile") {
+#ifdef __ANDROID__
+		if(mobile_minimap_visible_ && mobile_minimap_fits()) {
+			return theme_.mini_map_location(video::game_canvas());
+		}
+#endif
+		static const rect hidden{0, 0, 0, 0};
+		return hidden;
+	}
 	return theme_.mini_map_location(video::game_canvas());
 }
 
@@ -696,6 +827,13 @@ map_location display::minimap_location_on(int x, int y)
 	if(!minimap_area().contains(x, y)) {
 		return map_location();
 	}
+#ifdef __ANDROID__
+	// The letterboxed panel is not all map, and draw_minimap may not yet
+	// have run after first opening it or rotating the screen.
+	if(theme_.id() == "Mobile" && !minimap_location_.contains(x, y)) {
+		return map_location();
+	}
+#endif
 
 	// we transform the coordinates from minimap to the full map image
 	// probably more adjustments to do (border, minimap shift...)
@@ -808,7 +946,23 @@ void display::layout_buttons()
 			const rect& loc = action.location(video::game_canvas());
 			b->set_location(loc);
 			b->set_measurements(0,0);
-			b->set_label(action.title());
+			const std::string* button_title = &action.title();
+#ifdef __ANDROID__
+			if(supports_mobile_hud_action(action.get_id())) {
+				const bool minimap_button = action.get_id() == mobile_minimap_button;
+				const bool minimap_fits = mobile_minimap_fits();
+				const bool shows_panel = minimap_button
+					? mobile_minimap_visible_ && minimap_fits
+					: !mobile_unit_details_hidden();
+				if(shows_panel && !action.alternate_title().empty()) {
+					button_title = &action.alternate_title();
+				}
+				if(minimap_button) {
+					b->enable(minimap_fits);
+				}
+			}
+#endif
+			b->set_label(*button_title);
 			b->set_image(action.image());
 #ifdef __ANDROID__
 			// 2026-11-11: keep the theme rectangle (touch-size buttons); the image is scaled to fit it.
@@ -876,6 +1030,9 @@ void display::create_buttons()
 
 	DBG_DP << "creating action buttons...";
 	for(const auto& action : theme_.actions()) {
+		if(is_mobile_hud_action(action.get_id()) && !supports_mobile_hud_action(action.get_id())) {
+			continue;
+		}
 		auto b = std::make_shared<gui::button>(action.title(), string_to_button_type(action.type()),
 			action.image(), gui::button::DEFAULT_SPACE, true, action.overlay(), button_font_size /* was font::SIZE_BUTTON_SMALL */);
 
@@ -1447,17 +1604,11 @@ void display::set_diagnostic(const std::string& msg)
 
 const theme::action* display::action_pressed()
 {
-	for(auto i = action_buttons_.begin(); i != action_buttons_.end(); ++i) {
-		if((*i)->pressed()) {
-			const std::size_t index = std::distance(action_buttons_.begin(), i);
-			if(index >= theme_.actions().size()) {
-				assert(false);
-				return nullptr;
-			}
-			return &theme_.actions()[index];
+	for(const auto& button : action_buttons_) {
+		if(button->pressed()) {
+			return theme_.get_action_item(button->id());
 		}
 	}
-
 	return nullptr;
 }
 
@@ -2240,6 +2391,15 @@ void display::queue_rerender()
 	tooltips::clear_tooltips();
 
 	theme_.set_resolution(video::game_canvas());
+#ifdef __ANDROID__
+	if(theme_.id() == "Mobile") {
+		minimap_location_ = {};
+		minimap_renderer_ = nullptr;
+		if(!mobile_minimap_fits()) {
+			mobile_minimap_visible_ = false;
+		}
+	}
+#endif
 
 	if(!menu_buttons_.empty() || !action_buttons_.empty()) {
 		create_buttons();
@@ -2792,6 +2952,11 @@ void display::draw_overlays_at(const map_location& loc)
  */
 void display::refresh_report(const std::string& report_name, const config * new_cfg)
 {
+#ifdef __ANDROID__
+	if(report_name.compare(0, 5, "unit_") == 0 && mobile_unit_details_hidden()) {
+		return;
+	}
+#endif
 	const theme::status_item *item = theme_.get_status_item(report_name);
 	if (!item) {
 		// This should be a warning, but unfortunately there are too many
@@ -2862,6 +3027,11 @@ void display::refresh_report(const std::string& report_name, const config * new_
 
 void display::draw_report(const std::string& report_name, bool tooltip_test)
 {
+#ifdef __ANDROID__
+	if(report_name.compare(0, 5, "unit_") == 0 && mobile_unit_details_hidden()) {
+		return;
+	}
+#endif
 	const theme::status_item *item = theme_.get_status_item(report_name);
 	if (!item) {
 		// This should be a warning, but unfortunately there are too many
