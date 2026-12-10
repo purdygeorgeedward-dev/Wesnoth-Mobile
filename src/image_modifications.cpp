@@ -443,7 +443,7 @@ void scale_modification::operator()(surface& src) const
 void xbrz_modification::operator()(surface& src) const
 {
 	if(z_ != 1) {
-		src = scale_surface_xbrz(src, z_);
+		src = scale_surface_xbrz(src, z_, low_memory_);
 	}
 }
 
@@ -1063,8 +1063,13 @@ REGISTER_MOD_PARSER(SCALE_INTO_SHARP, args)
 // xBRZ
 REGISTER_MOD_PARSER(XBRZ, args)
 {
-	const int factor = std::clamp(utils::from_chars<int>(args).value_or(1), 1, 6);
-	return std::make_unique<xbrz_modification>(factor);
+	const std::string_view input(args);
+	constexpr std::string_view low_memory_suffix = ",lowmem";
+	const bool low_memory = input.size() > low_memory_suffix.size()
+		&& input.substr(input.size() - low_memory_suffix.size()) == low_memory_suffix;
+	const auto factor_text = low_memory ? input.substr(0, input.size() - low_memory_suffix.size()) : input;
+	const int factor = std::clamp(utils::from_chars<int>(factor_text).value_or(1), 1, 6);
+	return std::make_unique<xbrz_modification>(factor, low_memory);
 }
 
 // Pad

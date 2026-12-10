@@ -55,7 +55,7 @@ inline void sdl_blit(const surface& src, const SDL_Rect* src_rect, surface& dst,
  *  @param z                 The scaling factor. Should be an integer 2-5 (1 is tolerated).
  *  @return		     The scaled surface
  */
-surface scale_surface_xbrz(const surface & surf, std::size_t z);
+surface scale_surface_xbrz(const surface & surf, std::size_t z, bool low_memory = false);
 
 /** Scale a surface using alpha-weighted modified bilinear filtering
  *  Note: causes artifacts with alpha gradients, for example in some portraits

@@ -58,7 +58,7 @@ bool sdl::runtime_at_least(uint8_t major, uint8_t minor, uint8_t patch)
 	return true;
 }
 
-surface scale_surface_xbrz(const surface & surf, std::size_t z)
+surface scale_surface_xbrz(const surface & surf, std::size_t z, bool low_memory)
 {
 	if(surf == nullptr)
 		return nullptr;
@@ -89,7 +89,8 @@ surface scale_surface_xbrz(const surface & surf, std::size_t z)
 		const_surface_lock src_lock(surf);
 		surface_lock dst_lock(dst);
 
-		xbrz::scale(z, src_lock.pixels(), dst_lock.pixels(), surf->w, surf->h, xbrz::ColorFormat::ARGB);
+		const auto format = low_memory ? xbrz::ColorFormat::ARGB_UNBUFFERED : xbrz::ColorFormat::ARGB;
+		xbrz::scale(z, src_lock.pixels(), dst_lock.pixels(), surf->w, surf->h, format);
 	}
 
 	return dst;

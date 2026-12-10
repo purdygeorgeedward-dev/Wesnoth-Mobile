@@ -478,14 +478,15 @@ private:
 class xbrz_modification : public modification
 {
 public:
-	xbrz_modification(int z)
-		: z_(z)
+	xbrz_modification(int z, bool low_memory)
+		: z_(z), low_memory_(low_memory)
 	{}
 
 	virtual void operator()(surface& src) const override;
 
 private:
 	int z_;
+	bool low_memory_;
 };
 
 /**
