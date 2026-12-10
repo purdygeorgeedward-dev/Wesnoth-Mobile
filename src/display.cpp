@@ -947,6 +947,7 @@ void display::layout_buttons()
 			b->set_location(loc);
 			b->set_measurements(0,0);
 			const std::string* button_title = &action.title();
+			std::string button_image = action.image();
 #ifdef __ANDROID__
 			if(supports_mobile_hud_action(action.get_id())) {
 				const bool minimap_button = action.get_id() == mobile_minimap_button;
@@ -954,8 +955,15 @@ void display::layout_buttons()
 				const bool shows_panel = minimap_button
 					? mobile_minimap_visible_ && minimap_fits
 					: !mobile_unit_details_hidden();
-				if(shows_panel && !action.alternate_title().empty()) {
-					button_title = &action.alternate_title();
+				if(shows_panel) {
+					if(!action.alternate_title().empty()) {
+						button_title = &action.alternate_title();
+					}
+					// Keep the open panel visibly selected without changing the
+					// widget's transient hover/press state or its touch geometry.
+					if(button_image == "mobile/refresh/action") {
+						button_image = "mobile/refresh/action-selected";
+					}
 				}
 				if(minimap_button) {
 					b->enable(minimap_fits);
@@ -963,7 +971,7 @@ void display::layout_buttons()
 			}
 #endif
 			b->set_label(*button_title);
-			b->set_image(action.image());
+			b->set_image(button_image);
 #ifdef __ANDROID__
 			// 2026-11-11: keep the theme rectangle (touch-size buttons); the image is scaled to fit it.
 			b->set_location(loc);
