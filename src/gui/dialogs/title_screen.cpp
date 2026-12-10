@@ -208,8 +208,12 @@ void title_screen::init_callbacks()
 	get_canvas(0).set_variable("title_image", wfl::variant(game_config::images::game_title));
 	get_canvas(0).set_variable("background_image", wfl::variant(game_config::images::game_title_background));
 
-	find_widget<image>("logo-bg").set_image(game_config::images::game_logo_background);
-	find_widget<image>("logo").set_image(game_config::images::game_logo);
+	if(auto* logo = find_widget<image>("readme_logo", false, false)) {
+		logo->set_image("logos/wesnoth-logo.webp");
+	} else {
+		find_widget<image>("logo-bg").set_image(game_config::images::game_logo_background);
+		find_widget<image>("logo").set_image(game_config::images::game_logo);
+	}
 
 	//
 	// Tip-of-the-day browser
@@ -231,30 +235,30 @@ void title_screen::init_callbacks()
 		update_tip(true);
 	}
 
-	register_button("next_tip", hotkey::TITLE_SCREEN__NEXT_TIP,
-		std::bind(&title_screen::update_tip, this, true));
+	// Tips are optional in compact title layouts.
+	if(auto* tip_panel = find_widget<panel>("tip_panel", false, false)) {
+		register_button("next_tip", hotkey::TITLE_SCREEN__NEXT_TIP,
+			std::bind(&title_screen::update_tip, this, true));
 
-	register_button("previous_tip", hotkey::TITLE_SCREEN__PREVIOUS_TIP,
-		std::bind(&title_screen::update_tip, this, false));
+		register_button("previous_tip", hotkey::TITLE_SCREEN__PREVIOUS_TIP,
+			std::bind(&title_screen::update_tip, this, false));
 
-	// Tip panel visiblity and close button
-	panel& tip_panel = find_widget<panel>("tip_panel");
+		tip_panel->set_visible(prefs::get().show_tips()
+			? widget::visibility::visible
+			: widget::visibility::hidden);
 
-	tip_panel.set_visible(prefs::get().show_tips()
-		? widget::visibility::visible
-		: widget::visibility::hidden);
+		if(auto toggle_tips = find_widget<button>("toggle_tip_panel", false, false)) {
+			connect_signal_mouse_left_click(*toggle_tips, [tip_panel](auto&&...) {
+				const bool currently_hidden = tip_panel->get_visible() == widget::visibility::hidden;
 
-	if(auto toggle_tips = find_widget<button>("toggle_tip_panel", false, false)) {
-		connect_signal_mouse_left_click(*toggle_tips, [&tip_panel](auto&&...) {
-			const bool currently_hidden = tip_panel.get_visible() == widget::visibility::hidden;
+				tip_panel->set_visible(currently_hidden
+					? widget::visibility::visible
+					: widget::visibility::hidden);
 
-			tip_panel.set_visible(currently_hidden
-				? widget::visibility::visible
-				: widget::visibility::hidden);
-
-			// If previously hidden, will now be visible, so we can reuse the same value
-			prefs::get().set_show_tips(currently_hidden);
-		});
+				// If previously hidden, will now be visible, so we can reuse the same value
+				prefs::get().set_show_tips(currently_hidden);
+			});
+		}
 	}
 
 	//
