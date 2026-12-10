@@ -14,6 +14,7 @@
 */
 
 #include "units/frame.hpp"
+#include "units/hd_sprite.hpp"
 
 #include "color.hpp"
 #include "draw.hpp"
@@ -21,6 +22,8 @@
 #include "log.hpp"
 #include "serialization/chrono.hpp"
 #include "sound.hpp"
+
+#include <cstdlib>
 
 static lg::log_domain log_engine("engine");
 #define ERR_NG LOG_STREAM(err, log_engine)
@@ -516,10 +519,19 @@ void render_unit_image(
 		return;
 	}
 
-	texture tex = image::get_texture(i_locator);
-
-	// Clamp blend ratio so nothing weird happens
-	blend_ratio = std::clamp(blend_ratio, 0.0, 1.0);
+	// Smooth only the final composited sprite, after WML recoloring and blits.
+	// The native frame canvas still controls position, zoom and water depth.
+	const double clamped_blend = std::clamp(blend_ratio, 0.0, 1.0);
+	const bool tint = clamped_blend > 0.0;
+	const auto load_texture = [&](const image::locator& locator) {
+		return image::get_texture(locator);
+	};
+	static const bool hd_enabled = unit_hd_sprite::enabled(std::getenv("WESNOTH_HD_SPRITES"));
+	auto [tex, whiteout] = unit_hd_sprite::load(
+		i_locator, image_size, hd_enabled, tint, load_texture);
+	if(!tex) {
+		return;
+	}
 
 	submerge_data data = display::get_submerge_data(dest, submerge, image_size, alpha, hreverse, vreverse);
 
@@ -562,19 +574,12 @@ void render_unit_image(
 	});
 
 	// SDL hax to apply an active washout tint at the correct ratio
-	if(blend_ratio == 0.0) {
+	if(!tint || !whiteout) {
 		return;
 	}
 
-	// Get a pure-white version of the texture
-	const image::locator whiteout_locator(
-		i_locator.get_filename(),
-		i_locator.get_modifications()
-			+ "~CHAN(255, 255, 255, alpha)"
-	);
-
-	disp->drawing_buffer_add(drawing_layer, loc, [=, tex = image::get_texture(whiteout_locator)](const rect&) mutable {
-		tex.set_alpha_mod(alpha * blend_ratio);
+	disp->drawing_buffer_add(drawing_layer, loc, [=, tex = whiteout](const rect&) mutable {
+		tex.set_alpha_mod(alpha * clamped_blend);
 		tex.set_color_mod(blendto);
 
 		if(submerge > 0.0) {
@@ -587,11 +592,11 @@ void render_unit_image(
 			// alpha_mod and color_mod are ignored,
 			// so we have to put them in the smooth shaded vertex data.
 			// This also has to incorporate the existing submerge alpha.
-			blendto.a = uint8_t(data.alpha_verts[0].color.a * blend_ratio);
+			blendto.a = uint8_t(data.alpha_verts[0].color.a * clamped_blend);
 			data.alpha_verts[0].color = fcolor;
 			data.alpha_verts[1].color = fcolor;
 
-			blendto.a = uint8_t(data.alpha_verts[2].color.a * blend_ratio);
+			blendto.a = uint8_t(data.alpha_verts[2].color.a * clamped_blend);
 			data.alpha_verts[2].color = fcolor;
 			data.alpha_verts[3].color = fcolor;
 
