@@ -1,0 +1,14 @@
+# Claude handoff: Wesnoth Mobile / Essoth terrain
+Snapshot: 18 December 2026
+
+## Aim and constraints
+Use Battle for Wesnoth's terrain vocabulary as the compatibility target while building an original Essoth art set. The 2D map has to work with standalone raster art first. Keep procedural materials as counterparts for motion and variation, not a requirement to display a playable map. Use George's chosen renders as visual targets; starter/sample sheets are inputs only. **Do not schedule or start a render pass, integrate assets, or change the game without George's explicit approval.**
+
+## What exists
+- Source inventory pinned to Wesnoth upstream `fd1526d424e1105c3767506e2aefd11739f803b0`: **330 terrain definitions** with codes, aliases, symbols and WML paths; **6,490 terrain asset files** with exact paths and blob hashes. Ask George for those CSVs and the two archived settings/art kits; the assets are not committed here. File count includes variants, transitions and overlays; it is not a count of base terrain types.
+- **Water and shoreline settings kit**: nine first-pass looks using the same animated water mesh, camera and light. Shallow water from George's reference sheet was the baseline. Per-look settings tune color, roughness, waves, normal strength, caustics, highlights and flow. Rocky river, ford, reef, reeds and kelp used separately seeded geometry to test placement; the current foam line is only a mask demonstration. Separate deep-ocean and desert calibration presets exist in review.
+- **First land batch + coverage manifest**: meadow, forest, desert and tundra, each rendered both at an angle for review and exactly overhead for placement. Straight-alpha RGBA, 600 × 540, point-up hex, world radius 3, orthographic scale 7. The overhead art was rendered directly, not stretched. Separate forest density and animated-water proof assets also exist.
+- The current coverage example uses *The Elves Besieged*, 1,624 map cells. It is a mapping aid, not an integration or device performance result.
+
+## Next approved slice only
+Choose one terrain code and its actual target render. Compare silhouette, edges, palette and surface at map scale; adjust only the matching settings. Before integration, prepare overhead water, terrain-aware shore masks and separate canopy/rocks/reeds/roads/rivers/junction overlays. Check bridge orientation, banks, keeps and villages against real scenario rotations. Verify seams, transitions and fallback pixels on the sample map, then measure memory and performance on Android. Do not mark prototypes as shipped. The original Essoth campaign, good-versus-evil dynamic, and broader sound/music/art replacement are separate work.
