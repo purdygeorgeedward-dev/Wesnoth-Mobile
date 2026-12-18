@@ -1,4 +1,7 @@
 # Claude handoff: Wesnoth Mobile / Essoth terrain
+
+1. **Questions are not instructions.** Answer questions without changing code, behavior, settings, assets, or build and release state unless the owner separately directs the change.
+
 Snapshot: 18 December 2026
 
 ## Aim and constraints
