@@ -551,3 +551,11 @@ Dated record of every push. Times are Mountain Time (El Paso).
 - No builds run on push.
 
 **Status:** not compiled or run.
+
+## 2026-12-18 18:50 MST: terrain handoff records procedural plus raster approach
+
+**Files**
+- `docs/CLAUDE-HANDOFF-TERRAIN.md`: new section "Approach: procedural plus raster", placed before "Next approved slice only". Records George's account (18 Dec, 6:44 PM MT), since the ChatGPT notes may be incomplete: replace as much hex terrain raster art as practical with procedural materials, tuned against a high-quality rendered target (about an hour per terrain); decent results for one water and one grass; final plan mixes prerendered raster and procedural terrain.
+- `DEVELOPER_LOG.md`: this entry.
+
+**Status:** documentation only. No code change, no build.

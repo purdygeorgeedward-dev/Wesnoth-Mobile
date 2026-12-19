@@ -13,5 +13,12 @@ Use Battle for Wesnoth's terrain vocabulary as the compatibility target while bu
 - **First land batch + coverage manifest**: meadow, forest, desert and tundra, each rendered both at an angle for review and exactly overhead for placement. Straight-alpha RGBA, 600 × 540, point-up hex, world radius 3, orthographic scale 7. The overhead art was rendered directly, not stretched. Separate forest density and animated-water proof assets also exist.
 - The current coverage example uses *The Elves Besieged*, 1,624 map cells. It is a mapping aid, not an integration or device performance result.
 
+## Approach: procedural plus raster (George, 18 Dec 2026, 6:44 PM MT)
+George's account, because the earlier ChatGPT notes may be incomplete:
+- **Goal:** replace as much of the hex terrain raster art as practical with procedural materials. This cuts the space spent on raster art and can make terrain look less repetitive.
+- **Method used:** pick a high-quality rendered target image, then tune the procedural material settings until the result comes close to that target. ChatGPT spent about an hour per terrain doing this.
+- **Results so far:** decent procedural results for **one form of water** and **one type of grass**. Sometimes the tuning matched the target well; other times it did not.
+- **Decision:** the game uses a **combination**. Some terrain will be prerendered raster images and some will be procedural, chosen per terrain by which method reaches the target.
+
 ## Next approved slice only
 Choose one terrain code and its actual target render. Compare silhouette, edges, palette and surface at map scale; adjust only the matching settings. Before integration, prepare overhead water, terrain-aware shore masks and separate canopy/rocks/reeds/roads/rivers/junction overlays. Check bridge orientation, banks, keeps and villages against real scenario rotations. Verify seams, transitions and fallback pixels on the sample map, then measure memory and performance on Android. Do not mark prototypes as shipped. The original Essoth campaign, good-versus-evil dynamic, and broader sound/music/art replacement are separate work.
