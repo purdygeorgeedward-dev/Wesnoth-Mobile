@@ -580,3 +580,7 @@ The earlier art-branch revert (969 terrain PNGs and 89 stock UI PNGs restored) i
 ## December 18, 2026 (MST) · Release publication audit
 
 Published one historical 1.19.28+dev Android prerelease with its exact November 10 CI run and artifact links. Post-publication verification found its new tag points to the default-branch documentation head, not d3ec967. Until fixed, use the exact historical commit and CI run in this ledger; do not use the automatically generated tag source archive as the November baseline.
+
+
+## 2026-12-20 19:36 MT
+- Terrain handoff: hex orientation set to flat-top, with reasons (engine directions, odd-column offset, terrain WML and image names, map/campaign conversion, MP compatibility). Point-up 600 x 540 batch marked superseded. Docs only, no build.
