@@ -584,3 +584,6 @@ Published one historical 1.19.28+dev Android prerelease with its exact November 
 
 ## 2026-12-20 19:36 MT
 - Terrain handoff: hex orientation set to flat-top, with reasons (engine directions, odd-column offset, terrain WML and image names, map/campaign conversion, MP compatibility). Point-up 600 x 540 batch marked superseded. Docs only, no build.
+
+## 2026-12-23 13:24 MT
+- Added docs/2026-12-22_Wesnoth-Mobile_Terrain-Object-Art-Master-List.docx (terrain and object art master list, prepared Dec 22). Contents unchanged; it still shows both 4x and 8x, and 4x (288 x 288) has since been selected. Docs only, no build.
