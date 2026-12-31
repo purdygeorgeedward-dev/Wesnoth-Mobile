@@ -552,6 +552,24 @@ Dated record of every push. Times are Mountain Time (El Paso).
 
 **Status:** not compiled or run.
 
+## 2026-11-16 14:58 MST: Android app lifecycle, background save and low memory (branch `android-lifecycle`)
+
+**Files**
+- `src/play_controller.hpp`, `src/play_controller.cpp`: Android only. New `do_background_save()`. An SDL event watch catches `SDL_EVENT_WILL_ENTER_BACKGROUND` (home button, call, app switch) and writes a quiet save named "<campaign>-Background-Save" (one file, overwritten). Only saves when the player could act (no animation, AI turn, WML event or move in progress); otherwise skips. Never asks to overwrite.
+- `src/events.cpp`: Android only. `SDL_EVENT_LOW_MEMORY` flushes the image caches.
+- Music: SDL 3.4 already pauses audio in the background, so no change.
+- `DEVELOPMENT_JOURNAL.md`: entry added.
+
+**Status:** edited only; not compiled or run. Branch only.
+
+## 2026-11-16 15:01 MST: image cache memory limits (branch `image-cache-limits`, built on `android-lifecycle`)
+
+**Files**
+- `src/picture.cpp`: `cache_type` now tracks bytes and last use. On Android each decoded-image cache (RAM) is capped at 64 MB and each GPU texture cache at 128 MB; when over, the least recently used images are dropped down to 3/4 of the cap. Dropped images reload from disk when next drawn. Desktop: no limit (unchanged behaviour). Old class kept as a comment. Added `<algorithm>`, `<cstdint>`, `<vector>`.
+- `DEVELOPMENT_JOURNAL.md`: entry added.
+
+**Status:** edited only; not compiled in the game. Cache class tested standalone (40 x 16 MB images into a 64 MB cache: keeps the newest 4). Branch only.
+
 ## 2026-12-18 18:50 MST: terrain handoff records procedural plus raster approach
 
 **Files**
