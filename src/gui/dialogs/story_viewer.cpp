@@ -241,7 +241,11 @@ void story_viewer::display_part()
 			"w", "(text_width)",
 			"h", "(text_height)",
 			"maximum_width", "(text_width)",
+#ifdef __ANDROID__
+			"font_family", "title", // 2026-12-31: chapter headings in Messoth
+#else
 			"font_family", "script",
+#endif
 			"font_size", 32,
 			"color", "([215, 215, 215, title_alpha])",
 			"text", title_text,

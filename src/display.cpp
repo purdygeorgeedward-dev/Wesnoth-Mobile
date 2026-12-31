@@ -1976,6 +1976,28 @@ bool display::set_zoom(unsigned int amount, const bool validate_value_and_set_in
 	return true;
 }
 
+bool display::pinch_zoom(unsigned int amount, const point& anchor)
+{
+	const unsigned int new_zoom = std::clamp(amount / 4 * 4, MinZoom, MaxZoom);
+	if(new_zoom == zoom_) {
+		return false;
+	}
+
+	const rect area = map_area();
+	const point offset{anchor.x - (area.x + area.w / 2), anchor.y - (area.y + area.h / 2)};
+	const double factor = static_cast<double>(new_zoom) / static_cast<double>(zoom_);
+
+	// So that the zoom in / zoom out buttons carry on from here.
+	zoom_index_ = get_zoom_levels_index(new_zoom);
+
+	if(!set_zoom(new_zoom, false)) {
+		return false;
+	}
+
+	scroll({static_cast<int>(std::round(offset.x * (factor - 1))), static_cast<int>(std::round(offset.y * (factor - 1)))});
+	return true;
+}
+
 void display::toggle_default_zoom()
 {
 	if (zoom_ != DefaultZoom) {

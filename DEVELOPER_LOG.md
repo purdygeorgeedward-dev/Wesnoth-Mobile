@@ -605,3 +605,36 @@ Published one historical 1.19.28+dev Android prerelease with its exact November 
 
 ## 2026-12-23 13:24 MT
 - Added docs/2026-12-22_Wesnoth-Mobile_Terrain-Object-Art-Master-List.docx (terrain and object art master list, prepared Dec 22). Contents unchanged; it still shows both 4x and 8x, and 4x (288 x 288) has since been selected. Docs only, no build.
+
+## 2026-12-31 03:31 MST: phone completion pass (branch `mobile-complete`)
+
+Base: `master` b072941f. Nothing merged into `master`.
+
+**Merged in**
+- `ui/mobile-hud-refresh`: minimap and unit details on demand, replay controls, HUD touch isolation.
+- `image-cache-limits` (includes `android-lifecycle`): quiet save when the app goes to the background, image cache memory limits.
+
+**Added**
+- Rotation: both activities follow the phone (`fullUser`); portrait hint; the screen holds still while a game dialog is open. Camera cutout padding.
+- Pinch to zoom on the map.
+- Every dialog without a hand-made phone layout is wrapped in a scrollbar_panel on Android (`gui_definition.cpp`), so it scrolls instead of failing with "doesn't fit on the screen".
+- Title font: `fonts/Messoth-Kerned.otf` (George's font, copied unchanged; internal family name `source_image`) for dialog titles and story chapter headings. Body font unchanged.
+- Brighter body, title and disabled text on Android.
+
+**Fixed (these were already on `master` or the merged branch)**
+- `AndroidManifest.xml`: a comment inside the `<provider>` tag made the XML invalid.
+- `controller_base.cpp`: long press called protected methods (did not compile).
+- `play_controller.cpp`: `background_save_watch` used before it was declared (did not compile).
+- `mobile/widgets/button_default.cfg`: two leftover lines from the HUD refresh broke WML preprocessing.
+- Finger positions were scaled twice, so finger-drag scrolling in dialogs could not work.
+
+**Checked:** syntax-only compile of every game .cpp with the Android code paths on (547 files, host compiler with stand-in Android log headers, not the NDK); WML preprocessed with Wesnoth 1.16's preprocessor and `ANDROID` defined; `utils/CI/check_mobile_hud.py`; Android XML parses. Java was not compiled. **No build, nothing run or seen on a phone.**
+
+**Test on the phone**
+- Turn the phone on the title screen, then in a scenario.
+- Pinch zoom; drag-scroll a long list; long-press a unit and empty ground.
+- Camera cutout: nothing hidden in either orientation.
+- Messoth titles: tops of capitals not clipped.
+- Multiplayer, Add-ons and Map Editor screens: they scroll, but have no hand-made portrait layout.
+
+**Not done:** hand-made layouts for multiplayer, add-on and editor screens; startup theme song (no audio file yet).

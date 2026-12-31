@@ -26,6 +26,11 @@
 #include "scripting/plugins/manager.hpp"
 #include "video.hpp"
 
+#ifdef __ANDROID__
+#include <SDL3/SDL_system.h>
+#include <jni.h>
+#endif
+
 static lg::log_domain log_display("display");
 #define DBG_DP LOG_STREAM(debug, log_display)
 #define WRN_DP LOG_STREAM(warn, log_display)
@@ -47,6 +52,56 @@ modal_dialog::modal_dialog(const std::string& window_id)
 modal_dialog::~modal_dialog()
 {
 }
+
+#ifdef __ANDROID__
+namespace
+{
+/** Tells the Android activity that a dialog is open, for as long as this object lives. */
+class orientation_hold
+{
+public:
+	explicit orientation_hold(bool active) : active_(active)
+	{
+		notify(true);
+	}
+
+	~orientation_hold()
+	{
+		notify(false);
+	}
+
+	orientation_hold(const orientation_hold&) = delete;
+	orientation_hold& operator=(const orientation_hold&) = delete;
+
+private:
+	void notify(bool open) const
+	{
+		if(!active_) {
+			return;
+		}
+
+		JNIEnv* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+		jobject activity = static_cast<jobject>(SDL_GetAndroidActivity());
+		if(!env || !activity) {
+			return;
+		}
+
+		jclass activity_class = env->GetObjectClass(activity);
+		jmethodID method = env->GetMethodID(activity_class, "setDialogOpen", "(Z)V");
+		if(method) {
+			env->CallVoidMethod(activity, method, static_cast<jboolean>(open));
+		} else {
+			env->ExceptionClear();
+		}
+
+		env->DeleteLocalRef(activity_class);
+		env->DeleteLocalRef(activity);
+	}
+
+	const bool active_;
+};
+} // namespace
+#endif
 
 bool modal_dialog::show(const unsigned auto_close_time)
 {
@@ -79,6 +134,12 @@ bool modal_dialog::show(const unsigned auto_close_time)
 
 	{
 		cursor::setter cur{cursor::NORMAL};
+#ifdef __ANDROID__
+		// 2026-12-31: a dialog picks its portrait or landscape layout when it is built,
+		// so the screen does not turn while one is open. The title screen rebuilds itself
+		// on rotation and is left free to turn.
+		const orientation_hold hold(window_id() != "title_screen" && window_id() != "loading_screen");
+#endif
 		window::show(auto_close_time);
 	}
 

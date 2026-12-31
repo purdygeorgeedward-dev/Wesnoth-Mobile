@@ -53,6 +53,7 @@ struct font_families
 		: sans(cfg["family_order"].t_str())
 		, mono(cfg["family_order_monospace"].t_str())
 		, script(cfg["family_order_script"].t_str())
+		, title(cfg["family_order_title"].t_str())
 	{
 		if(mono.empty()) {
 			ERR_FT << "No monospace font family defined, falling back to sans serif";
@@ -63,11 +64,16 @@ struct font_families
 			ERR_FT << "No script font family defined, falling back to sans serif";
 			script = sans;
 		}
+
+		if(title.empty()) {
+			title = sans;
+		}
 	}
 
 	t_string sans;
 	t_string mono;
 	t_string script;
+	t_string title;
 };
 
 font_families families;
@@ -100,6 +106,8 @@ const t_string& get_font_families(family_class fclass)
 		return families.mono;
 	case family_class::script:
 		return families.script;
+	case family_class::title:
+		return families.title;
 	default:
 		return families.sans;
 	}

@@ -466,6 +466,25 @@ void sdl_event_handler::handle_event(const SDL_Event& event)
 			text_editing(event.edit.text, event.edit.start, event.edit.length);
 			break;
 
+#ifdef __ANDROID__
+		// 2026-12-31: SDL_ConvertEventToRenderCoordinates (events.cpp) has already turned
+		// finger positions into canvas pixels. Multiplying again put them far off screen,
+		// so dragging a finger did not scroll lists. Old code kept in #else.
+		case SDL_EVENT_FINGER_MOTION:
+			touch_motion(
+				point(event.tfinger.x, event.tfinger.y),
+				point(event.tfinger.dx, event.tfinger.dy)
+			);
+			break;
+
+		case SDL_EVENT_FINGER_UP:
+			touch_up(point(event.tfinger.x, event.tfinger.y));
+			break;
+
+		case SDL_EVENT_FINGER_DOWN:
+			touch_down(point(event.tfinger.x, event.tfinger.y));
+			break;
+#else
 		case SDL_EVENT_FINGER_MOTION:
 			{
 				point c = video::game_canvas_size();
@@ -489,6 +508,7 @@ void sdl_event_handler::handle_event(const SDL_Event& event)
 				touch_down(point(event.tfinger.x * c.x, event.tfinger.y * c.y));
 			}
 			break;
+#endif
 
 		// Silently ignored events.
 		case SDL_EVENT_KEY_UP:

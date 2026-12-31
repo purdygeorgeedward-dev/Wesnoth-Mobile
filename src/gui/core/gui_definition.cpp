@@ -33,6 +33,52 @@ gui_theme_map_t guis;
 gui_theme_map_t::iterator current_gui = guis.end();
 gui_theme_map_t::iterator default_gui = guis.end();
 
+#ifdef __ANDROID__
+namespace
+{
+/**
+ * Wesnoth Mobile (2026-12-31): a dialog that does not fit on the screen is a hard
+ * error ("doesn't fit on the screen"). Dialogs without a hand-made phone layout are
+ * taken from the default theme, so wrap their whole content in a scrollbar_panel:
+ * anything too tall or too wide can then be scrolled to with a finger.
+ * Overlays and full-screen art screens are left alone.
+ */
+bool scrolls_on_phones(const std::string& window_id)
+{
+	for(const char* id : {"tooltip", "tooltip_transparent", "tooltip_large", "title_screen", "story_viewer",
+			"loading_screen", "end_credits", "outro", "fps_report", "screenshot_notification", "debug_clock"})
+	{
+		if(window_id == id) {
+			return false;
+		}
+	}
+	return true;
+}
+
+config wrap_in_scrollbar_panel(const config& window)
+{
+	config result = window;
+	for(config& resolution : result.child_range("resolution")) {
+		if(!resolution.has_child("grid")) {
+			continue;
+		}
+
+		const config content = resolution.mandatory_child("grid");
+		resolution.clear_children("grid");
+
+		config& row = resolution.add_child("grid").add_child("row");
+		row["grow_factor"] = 1;
+		config& column = row.add_child("column");
+		column["grow_factor"] = 1;
+		column["horizontal_grow"] = true;
+		column["vertical_grow"] = true;
+		column.add_child("scrollbar_panel").add_child("definition", content);
+	}
+	return result;
+}
+} // namespace
+#endif
+
 gui_definition::gui_definition(const config& cfg)
 	: widget_types()
 	, window_types()
@@ -90,6 +136,12 @@ gui_definition::gui_definition(const config& cfg)
 
 	/** Parse each window. */
 	for(auto& w : cfg.child_range("window")) {
+#ifdef __ANDROID__
+		if(id_ == "default" && scrolls_on_phones(w["id"])) {
+			window_types.emplace(w["id"], builder_window(wrap_in_scrollbar_panel(w)));
+			continue;
+		}
+#endif
 		window_types.emplace(w["id"], builder_window(w));
 	}
 

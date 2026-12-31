@@ -171,9 +171,17 @@ void scrollarea::handle_event(const SDL_Event& event)
 		// 0.0 is top/left edge, 1.0 is bottom/right edge.
 		// Thus first convert them to game pixels.
 		point canvas_size = video::game_canvas_size();
+#ifdef __ANDROID__
+		// 2026-12-31: finger positions are already canvas pixels (see gui/core/event/handler.cpp).
+		static_cast<void>(canvas_size);
+		auto tx = static_cast<int>(event.tfinger.x);
+		auto ty = static_cast<int>(event.tfinger.y);
+		auto dy = static_cast<int>(event.tfinger.dy);
+#else
 		auto tx = static_cast<int>(event.tfinger.x * canvas_size.x);
 		auto ty = static_cast<int>(event.tfinger.y * canvas_size.y);
 		auto dy = static_cast<int>(event.tfinger.dy * canvas_size.y);
+#endif
 
 		if (event.type == SDL_EVENT_FINGER_DOWN) {
 			swipe_dy_ = 0;

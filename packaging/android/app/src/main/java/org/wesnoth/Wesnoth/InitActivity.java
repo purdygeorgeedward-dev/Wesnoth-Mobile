@@ -57,6 +57,7 @@ import android.graphics.Shader;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.content.res.Configuration;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Log;
@@ -86,6 +87,13 @@ public class InitActivity extends Activity {
 
 	private String toSizeString(long bytes) {
 		return String.format("%4.2f MB", (bytes * 1.0f) / (1e6));
+	}
+
+	/** 2026-12-31: the activity now turns with the phone, so size the logo again. */
+	@Override
+	public void onConfigurationChanged(Configuration newConfig) {
+		super.onConfigurationChanged(newConfig);
+		layoutLogo();
 	}
 
 	@Override

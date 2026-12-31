@@ -20,11 +20,14 @@ import java.io.File;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
+import android.os.Bundle;
 import android.util.DisplayMetrics;
 import android.util.Log;
+import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -97,10 +100,62 @@ public class WesnothActivity extends SDLActivity
 		}
 	}
 
-	/** Enforce landscape orientation */
+	/** Number of game dialogs open; the screen does not turn while any is. */
+	private int openDialogs = 0;
+
+	/** 2026-12-31: turn with the phone (follows the auto-rotate setting). */
 	@Override
 	public void setOrientationBis(int w, int h, boolean resizable, String hint) {
-		SDLActivity.mSingleton.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+		// SDLActivity.mSingleton.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+		applyOrientation();
+	}
+
+	/** Called from C++ (gui2::modal_dialog) when a dialog opens or closes. */
+	public void setDialogOpen(final boolean open) {
+		runOnUiThread(new Runnable() {
+			@Override
+			public void run() {
+				openDialogs = Math.max(0, openDialogs + (open ? 1 : -1));
+				applyOrientation();
+			}
+		});
+	}
+
+	private void applyOrientation() {
+		setRequestedOrientation(openDialogs > 0
+			? ActivityInfo.SCREEN_ORIENTATION_LOCKED
+			: ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
+	}
+
+	@Override
+	protected void onCreate(Bundle savedState) {
+		super.onCreate(savedState);
+		keepClearOfCameraCutout();
+	}
+
+	/**
+	 * 2026-12-31: Android 15 and later draw full screen apps under the camera cutout.
+	 * Pad the game view so no button or bar sits behind the camera.
+	 */
+	private void keepClearOfCameraCutout() {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || mLayout == null) {
+			return;
+		}
+
+		mLayout.setBackgroundColor(Color.BLACK);
+		mLayout.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+			@Override
+			public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
+				DisplayCutout cutout = insets.getDisplayCutout();
+				if (cutout == null) {
+					view.setPadding(0, 0, 0, 0);
+				} else {
+					view.setPadding(cutout.getSafeInsetLeft(), cutout.getSafeInsetTop(),
+						cutout.getSafeInsetRight(), cutout.getSafeInsetBottom());
+				}
+				return insets;
+			}
+		});
 	}
 
 	// Needs to be inside an activity so we can use `startActivity`.

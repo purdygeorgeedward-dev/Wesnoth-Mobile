@@ -215,6 +215,13 @@ private:
 	std::size_t long_touch_timer_;
 
 #ifdef __ANDROID__
+	/** 2026-12-31: two-finger pinch zooms the map. Returns true if the finger event was used. */
+	bool handle_pinch(const SDL_TouchFingerEvent& event);
+
+	bool pinch_active_{false};
+	float pinch_start_distance_{0};
+	unsigned int pinch_start_zoom_{0};
+
 	// Pointer gestures initiated on the new HUD controls are not map gestures.
 	bool mobile_hud_pointer_captured_{false};
 	bool mobile_minimap_pointer_captured_{false};

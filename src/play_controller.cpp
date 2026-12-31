@@ -132,6 +132,14 @@ static void clear_resources()
 	resources::classification = nullptr;
 }
 
+#ifdef __ANDROID__
+namespace
+{
+// 2026-12-31: declared here because the constructor uses it before it is defined below.
+bool SDLCALL background_save_watch(void* userdata, SDL_Event* event);
+} // namespace
+#endif
+
 play_controller::play_controller(const config& level, saved_game& state_of_game)
 	: controller_base()
 	, observer()

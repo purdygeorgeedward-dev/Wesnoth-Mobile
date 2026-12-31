@@ -144,6 +144,10 @@ Additional dialogs found by scanning all 98 default dialog files (2026-11-08). B
 
 ---
 
+**2026-12-31 (branch `mobile-complete`, written, not built or run):** rotation, pinch zoom, camera cutout padding, finger-drag scrolling fix, scroll fallback for every dialog without a phone layout (multiplayer, add-ons and editor screens scroll but are not hand-designed), Messoth title font. Details in `DEVELOPER_LOG.md`.
+
+---
+
 ## Phase 3: Art replacement (George)
 
 Runs in parallel from now on.

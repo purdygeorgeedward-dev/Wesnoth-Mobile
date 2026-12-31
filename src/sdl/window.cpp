@@ -45,7 +45,9 @@ window::window(const std::string& title,
 	}
 
 #ifdef __ANDROID__
-	SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+	// SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+	// 2026-12-31: portrait layouts exist, so let the phone turn.
+	SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown");
 #endif
 
 	sdl3_properties props;

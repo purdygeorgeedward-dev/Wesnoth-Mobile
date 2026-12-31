@@ -500,6 +500,15 @@ public:
 	/** Zooms the display in (true) or out (false). */
 	bool set_zoom(bool increase);
 
+	/**
+	 * Wesnoth Mobile (2026-12-31): zoom to @a amount pixels per hex (any multiple of 4
+	 * inside the zoom range), keeping the map point under @a anchor where it is.
+	 */
+	bool pinch_zoom(unsigned int amount, const point& anchor);
+
+	/** The current zoom in pixels per hex. */
+	unsigned int get_zoom_size() const { return zoom_; }
+
 	/** Sets the display zoom to the specified amount. */
 	bool set_zoom(unsigned int amount, const bool validate_value_and_set_index = true);
 

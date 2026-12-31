@@ -25,6 +25,8 @@ enum class family_class
 	sans_serif,
 	monospace,
 	script,
+	// Wesnoth Mobile (2026-12-31): titles and headings (Messoth, see data/hardwired/fonts.cfg).
+	title,
 };
 
 inline family_class decode_family_class(const std::string& str)
@@ -33,6 +35,8 @@ inline family_class decode_family_class(const std::string& str)
 		return family_class::monospace;
 	} else if(str == "script") {
 		return family_class::script;
+	} else if(str == "title") {
+		return family_class::title;
 	} else {
 		return family_class::sans_serif;
 	}

@@ -182,6 +182,17 @@ public:
 	//  multiple actions with a single menu button, not sure whether it is actually used.
 	void execute_action(const std::vector<std::string>& items_arg);
 
+	/** 2026-12-31: run a command if it is currently allowed. Returns false if it is not. */
+	bool execute_if_possible(const hotkey::ui_command& command)
+	{
+		if(!can_execute_command(command)) {
+			return false;
+		}
+
+		do_execute_command(command);
+		return true;
+	}
+
 protected:
 	virtual bool can_execute_command(const hotkey::ui_command& command) const = 0;
 	virtual bool do_execute_command(const hotkey::ui_command& command, bool press = true, bool release = false);

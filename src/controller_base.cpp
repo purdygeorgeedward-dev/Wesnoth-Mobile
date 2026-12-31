@@ -31,6 +31,12 @@
 #include "sdl/input.hpp" // get_mouse_state
 #include "video.hpp"
 
+#ifdef __ANDROID__
+#include <SDL3/SDL_stdinc.h>
+#include <SDL3/SDL_touch.h>
+#include <cmath>
+#endif
+
 static lg::log_domain log_display("display");
 #define ERR_DP LOG_STREAM(err, log_display)
 
@@ -89,9 +95,12 @@ void controller_base::long_touch_callback(int x, int y)
 			if(executor) {
 				const hotkey::ui_command unit_cmd(hotkey::HOTKEY_UNIT_DESCRIPTION, "describeunit");
 				// const hotkey::ui_command terrain_cmd(hotkey::HOTKEY_TERRAIN_DESCRIPTION, "describeterrain");
-				if(executor->can_execute_command(unit_cmd)) {
-					executor->do_execute_command(unit_cmd);
-				} else {
+				// 2026-12-31: can_execute_command / do_execute_command are protected, so the
+				// old lines below did not compile.
+				// if(executor->can_execute_command(unit_cmd)) {
+				// 	executor->do_execute_command(unit_cmd);
+				// } else {
+				if(!executor->execute_if_possible(unit_cmd)) {
 					// No unit: the long-press menu (the context menu: recruit on a castle hex,
 					// terrain details, zoom, labels). Old terrain-description-only code kept below.
 					// } else if(executor->can_execute_command(terrain_cmd)) {
@@ -108,6 +117,60 @@ void controller_base::long_touch_callback(int x, int y)
 
 	long_touch_timer_ = 0;
 }
+
+#ifdef __ANDROID__
+bool controller_base::handle_pinch(const SDL_TouchFingerEvent& event)
+{
+	int count = 0;
+	SDL_Finger** fingers = SDL_GetTouchFingers(event.touchID, &count);
+
+	if(fingers && count >= 2) {
+		// Finger positions from SDL_GetTouchFingers run from 0 to 1 across the window.
+		const point canvas = video::game_canvas_size();
+		const float dx = (fingers[1]->x - fingers[0]->x) * canvas.x;
+		const float dy = (fingers[1]->y - fingers[0]->y) * canvas.y;
+		const float distance = std::hypot(dx, dy);
+		const point center{
+			static_cast<int>((fingers[0]->x + fingers[1]->x) / 2 * canvas.x),
+			static_cast<int>((fingers[0]->y + fingers[1]->y) / 2 * canvas.y)
+		};
+		SDL_free(fingers);
+
+		auto& disp = get_display();
+		if(!pinch_active_) {
+			if(disp.view_locked() || distance < 10 || !disp.map_area().contains(center)) {
+				return false;
+			}
+
+			pinch_active_ = true;
+			pinch_start_distance_ = distance;
+			pinch_start_zoom_ = disp.get_zoom_size();
+
+			if(long_touch_timer_ != 0) {
+				gui2::remove_timer(long_touch_timer_);
+				long_touch_timer_ = 0;
+			}
+			get_mouse_handler_base().abort_touch_gesture();
+			disp.pan_cancel();
+		} else {
+			const float scale = distance / pinch_start_distance_;
+			disp.pinch_zoom(static_cast<unsigned int>(std::lround(pinch_start_zoom_ * scale)), center);
+		}
+
+		return true;
+	}
+
+	SDL_free(fingers);
+
+	// Stay in the gesture until every finger is up, so the last one does not drag the map.
+	const bool was_pinching = pinch_active_;
+	if(count == 0 || event.type == SDL_EVENT_FINGER_DOWN) {
+		pinch_active_ = false;
+	}
+
+	return was_pinching && event.type != SDL_EVENT_FINGER_DOWN;
+}
+#endif
 
 void controller_base::handle_event(const SDL_Event& event)
 {
@@ -162,6 +225,15 @@ void controller_base::handle_event(const SDL_Event& event)
 			}
 			return;
 		}
+	}
+#endif
+
+#ifdef __ANDROID__
+	if((event.type == SDL_EVENT_FINGER_DOWN || event.type == SDL_EVENT_FINGER_MOTION
+			|| event.type == SDL_EVENT_FINGER_UP || event.type == SDL_EVENT_FINGER_CANCELED)
+		&& handle_pinch(event.tfinger))
+	{
+		return;
 	}
 #endif
 

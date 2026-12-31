@@ -67,6 +67,14 @@ public:
 
 	void touch_motion_event(const SDL_TouchFingerEvent& event, const bool browse);
 
+	/** 2026-12-31: a second finger came down; drop the one-finger drag so nothing moves on release. */
+	void abort_touch_gesture()
+	{
+		cancel_dragging();
+		clear_drag_from_hex();
+		minimap_scrolling_ = false;
+	}
+
 	/** Update the mouse with a fake mouse motion */
 	void mouse_update(const bool browse, map_location loc);
 
