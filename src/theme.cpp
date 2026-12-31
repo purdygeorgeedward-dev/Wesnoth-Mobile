@@ -549,6 +549,7 @@ theme::action::action()
 	, auto_tooltip_(false)
 	, tooltip_name_prepend_(false)
 	, title_()
+	, alternate_title_()
 	, tooltip_()
 	, image_()
 	, overlay_()
@@ -563,6 +564,7 @@ theme::action::action(std::size_t sw, std::size_t sh, const config& cfg)
 	, auto_tooltip_(cfg["auto_tooltip"].to_bool(false))
 	, tooltip_name_prepend_(cfg["tooltip_name_prepend"].to_bool(false))
 	, title_(cfg["title"].str() + cfg["title_literal"].str())
+	, alternate_title_(cfg["title2"].empty() ? "" : cfg["title2"].str() + cfg["title_literal"].str())
 	, tooltip_(cfg["tooltip"])
 	, image_(cfg["image"])
 	, overlay_(cfg["overlay"])
@@ -594,7 +596,7 @@ const std::string theme::action::tooltip(std::size_t index) const
 
 theme::theme(const config& cfg, const rect& screen)
 	: theme_reset_event_("theme_reset")
-	, cur_theme()
+	, cur_theme(cfg["id"].str())
 	, cfg_()
 	, panels_()
 	, labels_()
@@ -621,24 +623,36 @@ bool theme::set_resolution(const rect& screen)
 
 	bool result = false;
 
-	int current_rating = 1000000;
 	const config* current = nullptr;
+	const config* smallest_compatible = nullptr;
+	const config* smallest_any = nullptr;
+	int compatible_area = 0;
+	int any_area = 0;
+	const char* orientation = screen.w < screen.h ? "portrait" : "landscape";
 	for(const config& i : cfg_.child_range("resolution")) {
-		int width = i["width"].to_int();
-		int height = i["height"].to_int();
+		const int width = i["width"].to_int();
+		const int height = i["height"].to_int();
+		const int area = width * height;
+		const auto requested_orientation = i["orientation"].str();
+		const bool compatible = requested_orientation.empty() || requested_orientation == orientation;
 		LOG_DP << "comparing resolution " << screen.w << "," << screen.h << " to " << width << "," << height;
-		if(screen.w >= width && screen.h >= height) {
+		if(compatible && screen.w >= width && screen.h >= height) {
 			LOG_DP << "loading theme: " << width << "," << height;
 			current = &i;
 			result = true;
 			break;
 		}
-
-		const int rating = width * height;
-		if(rating < current_rating) {
-			current = &i;
-			current_rating = rating;
+		if(compatible && (!smallest_compatible || area < compatible_area)) {
+			smallest_compatible = &i;
+			compatible_area = area;
 		}
+		if(!smallest_any || area < any_area) {
+			smallest_any = &i;
+			any_area = area;
+		}
+	}
+	if(!current) {
+		current = smallest_compatible ? smallest_compatible : smallest_any;
 	}
 
 	if(!current) {
